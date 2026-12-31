@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>مخطط عبير ٢٠٢٧</title>
+<meta name="claude:search" content="مخطط رقمي عربي لعام ٢٠٢٧ فيه مهام اليوم وتقويم ميلادي وهجري ومتابعة العادات والأهداف والميزانية. Arabic 2027 digital planner with calendar and habit tracker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--h:145;--bg:hsl(var(--h) 25% 96%);--card:#fff;--ink:hsl(var(--h) 25% 15%);--main:hsl(var(--h) 35% 33%);--soft:hsl(var(--h) 30% 90%);--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:hsl(var(--h) 15% 9%);--card:hsl(var(--h) 12% 14%);--ink:#eee;--main:hsl(var(--h) 45% 68%);--soft:hsl(var(--h) 15% 23%);--on:#111}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:hsl(var(--h) 15% 9%);--card:hsl(var(--h) 12% 14%);--ink:#eee;--main:hsl(var(--h) 45% 68%);--soft:hsl(var(--h) 15% 23%);--on:#111}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px Tajawal,sans-serif}
+main{max-width:640px;margin:auto;padding:14px}
+h1,h2{margin:0 0 10px;color:var(--main)}h2{font-size:18px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:12px;padding:9px 12px;background:var(--soft)}
+button{cursor:pointer;white-space:nowrap}
+.on{background:var(--main);color:var(--on)}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;overflow-x:auto}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}
+.row>.grow{flex:1;min-width:0}
+.big{font-size:44px;font-weight:800;color:var(--main)}
+.bar{height:10px;background:var(--soft);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--main)}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.grid button{padding:6px 0;line-height:1.2}.grid small{display:block;font-size:10px;opacity:.7}
+.dots{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.dots button{padding:6px 0;font-size:12px}
+.done{text-decoration:line-through;opacity:.55}
+.dot{width:26px;height:26px;border-radius:50%;padding:0}
+footer{text-align:center;font-size:13px;opacity:.75;padding:8px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>مخطط عبير ٢٠٢٧</h1><div id="colors" class="row"></div></header>
+<nav id="nav"></nav>
+<div id="view"></div>
+<footer>صُمم بواسطة عبير | تابعوني في تيك توك ‎@abeer.tech</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let S={h:145,tasks:{},habits:[],ticks:{},goals:[],money:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem('planner27'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('planner27',JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fmt=(d,o,l='ar-SA-u-ca-gregory')=>new Intl.DateTimeFormat(l,o).format(d);
+const hijri=(d,o)=>fmt(d,o,'ar-SA-u-ca-islamic-umalqura');
+const now=new Date(),start=new Date(2027,0,1);
+let day=now.getFullYear()===2027?new Date(now):new Date(start),month=day.getMonth(),tab='home';
+const TABS={home:'الرئيسية',day:'يومي',cal:'التقويم',habits:'العادات',goals:'أهدافي',money:'ميزانيتي'};
+const form=(ph,act,extra='')=>`<div class="row"><input class="grow" id="in" placeholder="${ph}" aria-label="${ph}">${extra}<button class="on" data-a="${act}">إضافة</button></div>`;
+const del=(a,i)=>`<button data-a="${a}" data-i="${i}" aria-label="حذف">✕</button>`;
+const monthNav=()=>`<div class="row"><button data-a="m" data-i="-1">السابق</button><h2 class="grow" style="text-align:center;margin:0">${fmt(new Date(2027,month),{month:'long',year:'numeric'})}</h2><button data-a="m" data-i="1">التالي</button></div>`;
+const pct=(a,b)=>b?Math.min(100,Math.round(a/b*100)):0;
+const bar=p=>`<div class="bar"><i style="width:${p}%"></i></div>`;
+const V={
+home(){const left=Math.ceil((start-now)/864e5),passed=Math.max(0,Math.min(365,Math.floor((now-start)/864e5)+1));
+const t=S.tasks[key(day)]||[];
+return `<div class="card">${left>0?`<h2>باقي على ٢٠٢٧</h2><div class="big">${left} يوم</div>`:`<h2>مرّ من السنة</h2><div class="big">${passed} يوم</div>`}${bar(pct(passed,365))}</div>
+<div class="card"><h2>ملخصي</h2><p>مهام ${fmt(day,{day:'numeric',month:'long'})}: ${t.filter(x=>x.d).length} من ${t.length}</p><p>عاداتي: ${S.habits.length} · أهدافي: ${S.goals.length}</p><button class="on" data-a="tab" data-i="day">ابدأ يومك</button></div>`},
+day(){const t=S.tasks[key(day)]||[];
+return `<div class="card"><div class="row"><button data-a="d" data-i="-1">السابق</button><div class="grow" style="text-align:center"><b>${fmt(day,{weekday:'long',day:'numeric',month:'long'})}</b><br><small>${hijri(day,{day:'numeric',month:'long',year:'numeric'})}</small></div><button data-a="d" data-i="1">التالي</button></div>${bar(pct(t.filter(x=>x.d).length,t.length))}
+${t.map((x,i)=>`<div class="row"><button data-a="chk" data-i="${i}" aria-label="تم">${x.d?'✓':'○'}</button><span class="grow ${x.d?'done':''}">${esc(x.t)}</span>${del('dtask',i)}</div>`).join('')||'<p>ما فيه مهام، أضف أول مهمة.</p>'}${form('مهمة جديدة','task')}</div>`},
+cal(){const first=new Date(2027,month,1),n=new Date(2027,month+1,0).getDate();
+let c=['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'].map(x=>`<small>${x}</small>`).join('')+'<span></span>'.repeat(first.getDay());
+for(let i=1;i<=n;i++){const d=new Date(2027,month,i),has=(S.tasks[key(d)]||[]).length;c+=`<button class="${has?'on':''}" data-a="open" data-i="${i}">${i}<small>${hijri(d,{day:'numeric'})}</small></button>`}
+return `<div class="card">${monthNav()}<div class="grid">${c}</div><p><small>اضغط أي يوم لإضافة مهامه. التاريخ الهجري حسب أم القرى.</small></p></div>`},
+habits(){const n=new Date(2027,month+1,0).getDate();
+return `<div class="card">${monthNav()}${form('عادة جديدة','habit')}</div>`+S.habits.map((h,j)=>{let c='',k=0;for(let i=1;i<=n;i++){const id=h.id+'|'+key(new Date(2027,month,i)),on=S.ticks[id];if(on)k++;c+=`<button class="${on?'on':''}" data-a="tick" data-i="${id}">${i}</button>`}
+return `<div class="card"><div class="row"><h2 class="grow">${esc(h.n)} · ${pct(k,n)}٪</h2>${del('dhabit',j)}</div><div class="dots">${c}</div></div>`}).join('')},
+goals(){return `<div class="card">${form('هدف جديد','goal')}</div>`+S.goals.map((g,i)=>`<div class="card"><div class="row"><h2 class="grow">${esc(g.n)} · ${g.p}٪</h2>${del('dgoal',i)}</div>${bar(g.p)}<div class="row"><button data-a="g" data-i="${i},-10">− ١٠٪</button><button data-a="g" data-i="${i},10">+ ١٠٪</button></div></div>`).join('')},
+money(){const list=S.money.map((m,i)=>[m,i]).filter(([m])=>m.m===month),sum=list.reduce((s,[m])=>s+m.v,0);
+return `<div class="card">${monthNav()}<div class="big">${sum.toLocaleString('en')} ر.س</div><p>الرصيد هذا الشهر</p>${form('البند','money','<input id="amt" type="number" min="0" placeholder="المبلغ" aria-label="المبلغ" style="width:90px"><select id="type" aria-label="النوع"><option value="-1">صرف</option><option value="1">دخل</option></select>')}${list.map(([m,i])=>`<div class="row"><span class="grow">${esc(m.n)}</span><b dir="ltr">${m.v>0?'+':''}${m.v}</b>${del('dmoney',i)}</div>`).join('')}</div>`}
+};
+function render(){document.documentElement.style.setProperty('--h',S.h);
+$('nav').innerHTML=Object.entries(TABS).map(([k,v])=>`<button class="${k===tab?'on':''}" data-a="tab" data-i="${k}">${v}</button>`).join('');
+$('colors').innerHTML=[145,340,260].map(h=>`<button class="dot" data-a="color" data-i="${h}" style="background:hsl(${h} 45% 55%)" aria-label="تغيير اللون"></button>`).join('');
+$('view').innerHTML=V[tab]()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
+const a=b.dataset.a,i=b.dataset.i,k=key(day),v=($('in')?.value||'').trim();
+if(a==='tab')tab=i;
+if(a==='color')S.h=+i;
+if(a==='d'){const d=new Date(day);d.setDate(d.getDate()+ +i);if(d.getFullYear()===2027)day=d}
+if(a==='m')month=(month+ +i+12)%12;
+if(a==='open'){day=new Date(2027,month,+i);tab='day'}
+if(a==='task'&&v)(S.tasks[k]??=[]).push({t:v,d:false});
+if(a==='chk')S.tasks[k][i].d=!S.tasks[k][i].d;
+if(a==='dtask')S.tasks[k].splice(i,1);
+if(a==='habit'&&v)S.habits.push({id:Date.now(),n:v});
+if(a==='tick')S.ticks[i]=!S.ticks[i];
+if(a==='dhabit')S.habits.splice(i,1);
+if(a==='goal'&&v)S.goals.push({n:v,p:0});
+if(a==='g'){const[j,s]=i.split(',').map(Number);S.goals[j].p=Math.max(0,Math.min(100,S.goals[j].p+s))}
+if(a==='dgoal')S.goals.splice(i,1);
+if(a==='money'&&v&&+$('amt').value>0)S.money.push({n:v,v:+$('amt').value*+$('type').value,m:month});
+if(a==='dmoney')S.money.splice(i,1);
+save();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')$('view').querySelector('.row .on')?.click()});
+render();
+</script>
+</body>
+</html>
